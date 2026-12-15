@@ -173,13 +173,19 @@ fn probe_over_tls(
         }
     };
 
+    // Take the signature schemes from the builder's resolved provider rather
+    // than calling `ring::default_provider()`, which is deprecated because
+    // ring lacks post-quantum support (we intentionally keep ring to avoid
+    // the aws-lc-rs C toolchain; see Cargo.toml).
+    let builder = ClientConfig::builder();
     let verifier = Arc::new(CapturingVerifier {
         certs: Mutex::new(Vec::new()),
-        schemes: rustls::crypto::ring::default_provider()
+        schemes: builder
+            .crypto_provider()
             .signature_verification_algorithms
             .supported_schemes(),
     });
-    let config = ClientConfig::builder()
+    let config = builder
         .dangerous()
         .with_custom_certificate_verifier(verifier.clone())
         .with_no_client_auth();
